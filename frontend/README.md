@@ -1,5 +1,7 @@
 # Frontend
 
+Angular 19 UI for [PNGtoSVG](../README.md). Project setup, the API, and how conversion works are documented in the root README. This file is the Angular CLI guide for the `frontend/` app.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.0.6.
 
 ## Development server

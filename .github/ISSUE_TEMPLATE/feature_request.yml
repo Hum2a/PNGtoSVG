@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement to the converter
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PNGtoSVG traces a PNG with Potrace and shows the SVG. Describe the change in that context.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is awkward or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should the app do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other approaches you considered.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Upload and preview UI
+        - Tracing options
+        - API
+        - Documentation
+        - Other
+    validations:
+      required: true
