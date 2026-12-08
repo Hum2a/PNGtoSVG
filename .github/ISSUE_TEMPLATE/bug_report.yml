@@ -19,9 +19,9 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Start backend and frontend
-        2. Choose a PNG
-        3. Click Convert to SVG
+        1. Open https://pngtosvg.humza.website or npm run dev
+        2. Drop a PNG, JPG, or WebP
+        3. Move a tracing control
     validations:
       required: true
   - type: input
@@ -35,9 +35,11 @@ body:
     attributes:
       label: Where it fails
       options:
-        - Frontend (file picker, preview, copy)
-        - API (POST /convert)
-        - Local setup or proxy
+        - Choosing, dropping, or pasting an image
+        - Preview, zoom, or compare
+        - Tracing result
+        - Download, copy, or batch
+        - Local setup
         - Build or tests
         - Not sure
     validations:

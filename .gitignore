@@ -47,7 +47,7 @@ Thumbs.db
 
 # Uploads and generated files
 uploads/
-*.svg
+.wrangler/
 
 # Environment and config files
 .env
