@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in PNGtoSVG does not work as described
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Search existing issues first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start backend and frontend
+        2. Choose a PNG
+        3. Click Convert to SVG
+    validations:
+      required: true
+  - type: input
+    id: png
+    attributes:
+      label: Sample image
+      description: Describe the PNG (size, colour, photo or line art). Do not attach private images.
+      placeholder: Small black logo on a white background, about 400×400
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where it fails
+      options:
+        - Frontend (file picker, preview, copy)
+        - API (POST /convert)
+        - Local setup or proxy
+        - Build or tests
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js version, and browser.
+      placeholder: Ubuntu, Node 20, Firefox 133
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Browser console or terminal output. Remove anything private.
+      render: shell
