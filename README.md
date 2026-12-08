@@ -49,7 +49,7 @@ The first version of this repo was an Angular 19 interface and an Express API. I
 
 ### Prerequisites
 
-- Node.js 22 or later
+- Node.js 22.18 or later
 - npm
 
 ### Install and run

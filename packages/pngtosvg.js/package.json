@@ -24,7 +24,7 @@
     "posterize"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "bin": {
     "pngtosvg.js": "./dist/cli.js"

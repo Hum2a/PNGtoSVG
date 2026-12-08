@@ -9,7 +9,7 @@ Thanks for helping improve the PNG to SVG converter. The app is a Vite site. Tra
 
 ## Development setup
 
-You need Node.js 22 or later and npm. No environment variables are required.
+You need Node.js 22.18 or later and npm. No environment variables are required.
 
 ```bash
 git clone https://github.com/Hum2a/PNGtoSVG.git

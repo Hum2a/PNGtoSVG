@@ -8,7 +8,7 @@ The tracer is [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engin
 npm install pngtosvg.js
 ```
 
-Node.js 22 or later.
+Node.js 22.18 or later.
 
 ## Trace
 
