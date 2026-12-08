@@ -117,7 +117,7 @@ npm run deploy
 
 `npm run deploy` builds `dist/` and runs `wrangler deploy`. The custom domain has to already be on that account. This repository does not contain Cloudflare credentials, and a deploy from CI will fail until they are provided there.
 
-To check the package without publishing, `npx wrangler deploy --dry-run` still needs an API token on current Wrangler. `npm run build` is the check that does not.
+To check the package without publishing, run `npx wrangler deploy --dry-run`. It reads `dist/` and exits before upload. `npm run build` is the check that does not need Wrangler at all.
 
 ## Limitations
 
