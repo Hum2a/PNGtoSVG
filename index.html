@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PNG to SVG</title>
+    <meta
+      name="description"
+      content="Convert PNG, JPG, and WebP to SVG in the browser. Tracing stays on your device."
+    />
+    <meta name="theme-color" content="#efeae2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121411" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        const theme = localStorage.getItem('pngtosvg-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {
+        /* storage can be blocked; the OS theme still applies */
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to the converter</a>
+    <header class="top">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="2" y="4" width="12" height="12" rx="2" fill="currentColor" opacity="0.35" />
+          <path d="M14 20c6-8 10-10 16-12-2 6-4 10-12 16-2 1-4 0-4-4z" fill="currentColor" />
+        </svg>
+        <div>
+          <h1 class="brand-name">PNG to SVG</h1>
+          <p class="brand-note">Tracing stays on this device</p>
+        </div>
+      </div>
+      <button id="theme" class="button" type="button" aria-pressed="false">Dark theme</button>
+    </header>
+
+    <main id="workspace" class="workspace">
+      <section class="stage" aria-label="Preview">
+        <div id="empty" class="empty">
+          <div class="drop">
+            <input
+              id="file-input"
+              class="file-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              multiple
+              aria-label="Choose PNG, JPG, or WebP images"
+            />
+            <div class="drop-copy">
+              <h2>Drop a PNG, JPG, or WebP</h2>
+              <p>You can also paste an image. Files are traced here and are not uploaded.</p>
+            </div>
+          </div>
+          <button id="sample-btn" class="button" type="button">Try the sample</button>
+        </div>
+
+        <div id="viewer" class="viewer" hidden data-layout="split">
+          <div class="viewer-bar">
+            <div class="tabs" role="tablist" aria-label="Preview layout">
+              <button id="tab-split" class="tab" type="button" role="tab" aria-selected="true" aria-controls="frames">
+                Side by side
+              </button>
+              <button id="tab-compare" class="tab" type="button" role="tab" aria-selected="false" aria-controls="compare-panel">
+                Compare
+              </button>
+            </div>
+            <div class="zoom" aria-label="Zoom">
+              <button id="zoom-out" class="button icon" type="button" aria-label="Zoom out">−</button>
+              <button id="zoom-label" class="button zoom-label" type="button">Fit</button>
+              <button id="zoom-in" class="button icon" type="button" aria-label="Zoom in">+</button>
+              <button id="zoom-fit" class="button" type="button">Fit</button>
+            </div>
+          </div>
+
+          <div id="frames" class="frames" role="tabpanel">
+            <figure class="frame">
+              <figcaption>Original</figcaption>
+              <div id="split-original-view" class="viewport" tabindex="0" aria-label="Original image. Drag to pan, scroll to zoom.">
+                <div id="split-original-world" class="world">
+                  <div id="split-original-art" class="art">
+                    <img id="split-original-img" alt="Original image" />
+                  </div>
+                </div>
+              </div>
+            </figure>
+            <figure class="frame">
+              <figcaption>SVG</figcaption>
+              <div id="split-svg-view" class="viewport" tabindex="0" aria-label="SVG preview. Drag to pan, scroll to zoom.">
+                <div id="split-svg-world" class="world">
+                  <div id="split-svg-art" class="art"></div>
+                </div>
+                <p id="pane-status" class="pane-status" hidden>Tracing…</p>
+              </div>
+            </figure>
+          </div>
+
+          <div id="compare-panel" class="compare-panel" role="tabpanel" hidden>
+            <div id="compare-view" class="viewport compare-view" tabindex="0" aria-label="Comparison. Drag to pan, scroll to zoom.">
+              <div id="compare-world" class="world">
+                <div id="compare-original-art" class="art">
+                  <img id="compare-original-img" alt="Original image" />
+                </div>
+                <div id="compare-svg-art" class="art overlay"></div>
+              </div>
+              <div id="compare-line" class="compare-line" aria-hidden="true"></div>
+              <span class="chip left">Original</span>
+              <span class="chip right">SVG</span>
+            </div>
+            <label class="compare-control" for="compare-range">
+              <span>Compare</span>
+              <output id="compare-out" for="compare-range">50% original</output>
+            </label>
+            <input id="compare-range" type="range" min="0" max="100" value="50" aria-describedby="compare-hint" />
+            <p id="compare-hint" class="hint">Left of the line is the original. Right is the SVG.</p>
+          </div>
+
+          <div class="actions">
+            <button id="download-btn" class="button primary" type="button" disabled>Download SVG</button>
+            <button id="copy-btn" class="button" type="button" disabled>Copy markup</button>
+            <button id="add-btn" class="button" type="button">Add images</button>
+            <button id="zip-btn" class="button" type="button" hidden>Download all</button>
+            <p id="meta" class="meta"><span id="meta-size">—</span> · <span id="meta-paths">—</span></p>
+          </div>
+          <p id="scale-note" class="hint"></p>
+          <ul id="batch" class="batch" aria-label="Images"></ul>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </section>
+
+      <aside class="panel" aria-label="Tracing controls">
+        <div class="panel-head">
+          <h2>Trace</h2>
+          <button id="reset-btn" class="text-button" type="button">Reset</button>
+        </div>
+        <div class="presets" role="group" aria-label="Presets">
+          <button class="chip-button" type="button" data-preset="logo">Logo</button>
+          <button class="chip-button" type="button" data-preset="line">Line art</button>
+          <button class="chip-button" type="button" data-preset="poster">Poster</button>
+          <button class="chip-button" type="button" data-preset="photo">Photo</button>
+        </div>
+
+        <fieldset class="choice">
+          <legend>Mode</legend>
+          <label class="radio"><input type="radio" name="mode" value="mono" checked /> Monochrome</label>
+          <label class="radio"><input type="radio" name="mode" value="colour" /> Colour</label>
+        </fieldset>
+
+        <fieldset id="mono-fields">
+          <legend>Ink</legend>
+          <div class="field">
+            <label for="threshold"><span>Threshold</span><output id="threshold-out" for="threshold">160</output></label>
+            <input id="threshold" type="range" min="0" max="255" step="1" value="160" aria-describedby="threshold-hint" />
+            <p id="threshold-hint" class="hint">Pixels darker than this become shapes.</p>
+          </div>
+          <div class="field color-field">
+            <label for="fill">Ink colour</label>
+            <input id="fill" type="color" value="#141210" />
+          </div>
+        </fieldset>
+
+        <fieldset id="colour-fields" disabled>
+          <legend>Colour</legend>
+          <div class="field">
+            <label for="posterize"><span>Posterise levels</span><output id="posterize-out" for="posterize">5</output></label>
+            <input id="posterize" type="range" min="2" max="24" step="1" value="5" aria-describedby="posterize-hint" />
+            <p id="posterize-hint" class="hint">Higher keeps more colours and a larger SVG.</p>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="turdsize"><span>Noise</span><output id="turdsize-out" for="turdsize">2 px</output></label>
+          <input id="turdsize" type="range" min="0" max="40" step="1" value="2" aria-describedby="turd-hint" />
+          <p id="turd-hint" class="hint">Ignore specks up to this many pixels.</p>
+        </div>
+        <div class="field">
+          <label for="alphamax"><span>Smoothing</span><output id="alphamax-out" for="alphamax">1.00</output></label>
+          <input id="alphamax" type="range" min="0" max="1.33" step="0.01" value="1" aria-describedby="smooth-hint" />
+          <p id="smooth-hint" class="hint">Lower keeps corners. Higher rounds them into curves.</p>
+        </div>
+        <div class="field check">
+          <label for="opticurve"><input id="opticurve" type="checkbox" checked /> Curve optimisation</label>
+        </div>
+        <div class="field" id="opttolerance-wrap">
+          <label for="opttolerance"><span>Optimisation</span><output id="opttolerance-out" for="opttolerance">1.00</output></label>
+          <input id="opttolerance" type="range" min="0" max="2" step="0.01" value="1" aria-describedby="opt-hint" />
+          <p id="opt-hint" class="hint">Higher joins more curves and makes a smaller file.</p>
+        </div>
+        <div class="field check">
+          <label for="invert"><input id="invert" type="checkbox" /> Invert</label>
+        </div>
+        <div class="field check">
+          <label for="transparent"><input id="transparent" type="checkbox" checked /> Transparent background</label>
+        </div>
+        <div class="field color-field" id="background-wrap">
+          <label for="background">Background</label>
+          <input id="background" type="color" value="#ffffff" disabled />
+        </div>
+
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <div class="field">
+            <label for="max-dimension"><span>Trace size</span><output id="max-dimension-out" for="max-dimension">1000 px</output></label>
+            <input id="max-dimension" type="range" min="256" max="2000" step="16" value="1000" aria-describedby="size-hint" />
+            <p id="size-hint" class="hint">Longest edge used for tracing. Larger keeps detail and takes longer.</p>
+          </div>
+        </details>
+
+        <details class="source-details">
+          <summary>SVG markup</summary>
+          <textarea id="source" readonly spellcheck="false" aria-label="SVG markup"></textarea>
+        </details>
+        <button id="retrace-btn" class="button wide" type="button" hidden>Retrace all</button>
+      </aside>
+    </main>
+
+    <footer class="foot">
+      <p>Images never leave this browser. Live at <a href="https://pngtosvg.humza.website">pngtosvg.humza.website</a>.</p>
+      <p>
+        <a href="https://github.com/Hum2a/PNGtoSVG">Source</a>
+        · Tracing by <a href="https://www.npmjs.com/package/pngtosvg.js">pngtosvg.js</a>
+        · <a href="https://github.com/Hum2a">Humza Butt</a>
+      </p>
+    </footer>
+    <div id="drop-overlay" class="drop-overlay" hidden>Drop to trace</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

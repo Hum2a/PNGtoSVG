@@ -4,8 +4,8 @@
 
 ## How to try it
 
-- [ ] Backend: `node server.js` from `backend/`
-- [ ] Frontend: `npm start` from `frontend/`, then convert a PNG at http://localhost:4200
+- [ ] `npm install` and `npm run dev`, then trace a PNG, JPG, or WebP at http://localhost:4173
+- [ ] `npm test`, `npm run lint`, and `npm run build` if you touched the app or the Worker config
 - [ ] Notes:
 
 ## Checklist

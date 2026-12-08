@@ -2,6 +2,8 @@
 
 PNGtoSVG is a personal project by [Humza Butt (@Hum2a)](https://github.com/Hum2a).
 
+The running site is [https://pngtosvg.humza.website](https://pngtosvg.humza.website).
+
 ## Questions and bugs
 
 - **Something is broken** — open a [bug report](https://github.com/Hum2a/PNGtoSVG/issues/new?template=bug_report.yml).
@@ -12,9 +14,9 @@ Search [existing issues](https://github.com/Hum2a/PNGtoSVG/issues) before openin
 
 ## Running it
 
-Setup, commands, and how conversion works are in the [README](README.md). The Angular CLI notes for the UI live in [frontend/README.md](frontend/README.md).
+Setup, commands, and how conversion works are in the [README](README.md).
 
-There is no hosted demo and no support email. GitHub issues are the place to ask.
+There is no support email. GitHub issues are the place to ask.
 
 ## Security
 

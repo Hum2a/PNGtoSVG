@@ -17,6 +17,7 @@ bower_components/
 
 # Angular build output
 /dist/
+packages/*/dist/
 /build/
 /.angular/
 
@@ -47,7 +48,7 @@ Thumbs.db
 
 # Uploads and generated files
 uploads/
-*.svg
+.wrangler/
 
 # Environment and config files
 .env

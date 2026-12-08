@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        PNGtoSVG traces a PNG with Potrace and shows the SVG. Describe the change in that context.
+        PNGtoSVG traces PNG, JPG, and WebP to SVG in the browser. Describe the change in that context.
   - type: textarea
     id: problem
     attributes:
@@ -31,9 +31,9 @@ body:
     attributes:
       label: Area
       options:
-        - Upload and preview UI
-        - Tracing options
-        - API
+        - Choosing an image or the preview
+        - Tracing controls
+        - Download or batch
         - Documentation
         - Other
     validations:

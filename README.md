@@ -1,14 +1,12 @@
 # PNGtoSVG
 
-Turn a PNG into a scalable SVG in the browser.
+Turn a PNG, JPG, or WebP into an SVG in the browser.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Angular](https://img.shields.io/badge/Angular-19-dd0031?logo=angular&logoColor=white)](https://angular.dev/)
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 
-PNGtoSVG is a small full-stack app: an Angular interface uploads a PNG, and an Express API traces it with [Potrace](https://potrace.sourceforge.net/) and returns SVG. You can preview the result and copy the markup.
+Live site: [https://pngtosvg.humza.website](https://pngtosvg.humza.website)
 
-There is no hosted demo in this repository. Run it locally with the steps below.
+PNGtoSVG traces bitmaps in the browser with [`pngtosvg.js`](packages/pngtosvg.js). The image never leaves the device. The site is a static-assets Cloudflare Worker, so there is no Node server to host. The same package traces files from the command line.
 
 ## Contents
 
@@ -19,6 +17,7 @@ There is no hosted demo in this repository. Run it locally with the steps below.
 - [Project structure](#project-structure)
 - [How conversion works](#how-conversion-works)
 - [Deployment](#deployment)
+- [Limitations](#limitations)
 - [Contributing](#contributing)
 - [Security](#security)
 - [Licence](#licence)
@@ -26,141 +25,107 @@ There is no hosted demo in this repository. Run it locally with the steps below.
 
 ## Features
 
-- Pick a PNG and send it to the converter
-- Preview the traced SVG in the page
-- Show or hide the SVG source
-- Copy the SVG markup to the clipboard
-- Short status messages after select, convert, and copy
-- Dev-server proxy so the UI can call the API on the same origin
-
-The upload control is a file picker. `ngx-file-drop` is listed in the frontend dependencies but is not wired into the upload component.
+- Choose, drop, or paste PNG, JPG, and WebP files
+- Side-by-side preview and a compare slider, with shared pan and zoom
+- Monochrome tracing: threshold, turd size (noise), corner smoothing, curve optimisation, invert, ink colour
+- Colour tracing: posterise levels, flat or smooth steps, and the same noise and curve controls
+- Transparent background, or a solid background colour
+- Download the SVG, copy the markup, and see the output size and path count
+- Several images at once, then a zip of the SVGs
+- Light and dark theme, and a layout that works on a phone
 
 ## Tech stack
 
 | Area | What the app uses |
 | --- | --- |
-| Frontend | Angular 19, TypeScript, SCSS, RxJS |
-| UI extras | Angular Material rose-red theme and Material icons are loaded. The converter screen is custom markup, not Material components. |
-| Backend | Node.js, Express 4, Multer, CORS |
-| Tracing | [`potrace`](https://www.npmjs.com/package/potrace) (`color: 'black'`) |
-| Present but unused in `server.js` | `sharp` and `jimp` are installed. The `/convert` handler does not call them. |
+| UI | Vite, TypeScript, and CSS. No framework. |
+| Tracing | [`pngtosvg.js`](packages/pngtosvg.js), which uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine) (MIT) |
+| Zip | [`fflate`](https://github.com/101arrowz/fflate) |
+| Hosting | Cloudflare Workers static assets (`wrangler.jsonc`) |
 
-The frontend is also set up for Angular SSR (`@angular/ssr`). Day-to-day development uses `ng serve`.
+The first version of this repo was an Angular 19 interface and an Express API. Images were uploaded and traced with the Node `potrace` package. That server cannot run on a static Worker, and the page did not expose Potrace’s controls. Both were replaced by the in-browser app.
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 18 or later
+- Node.js 22.18 or later
 - npm
 
-### Install
+### Install and run
 
 ```bash
 git clone https://github.com/Hum2a/PNGtoSVG.git
 cd PNGtoSVG
-
-cd backend
 npm install
-
-cd ../frontend
-npm install
+npm run dev
 ```
 
-### Environment
+Open http://localhost:4173. `npm start` is the same dev server.
 
-No environment variables are required. The API port is fixed at `3000` in `backend/server.js`. The Angular dev server proxies `/api` to `http://localhost:3000` and strips the `/api` prefix (`frontend/src/proxy.conf.json`).
-
-Do not commit `.env` files. This app does not read one today.
-
-### Run
-
-Start the API:
-
-```bash
-cd backend
-node server.js
-```
-
-The API listens on port 3000. In a second terminal:
-
-```bash
-cd frontend
-npm start
-```
-
-Open [http://localhost:4200](http://localhost:4200), choose a PNG, and click **Convert to SVG**.
-
-Uploaded files and generated SVGs are written under `backend/uploads/`. That directory is gitignored.
+No environment variables are required. Do not commit `.env` files.
 
 ## Scripts
 
-### Frontend (`frontend/`)
-
 | Command | Purpose |
 | --- | --- |
-| `npm start` | Dev server on port 4200, with the API proxy |
-| `npm run build` | Production build into `frontend/dist/frontend` |
-| `npm run watch` | Development build in watch mode |
-| `npm test` | Unit tests with Karma (needs a Chrome-compatible browser) |
-| `npm run serve:ssr:frontend` | Serve a production SSR build (`node dist/frontend/server/server.mjs`) |
-| `npx ng generate component <name>` | Scaffold a component (see `frontend/README.md`) |
-
-`ng e2e` is the Angular CLI placeholder. No end-to-end runner is configured.
-
-### Backend (`backend/`)
-
-| Command | Purpose |
-| --- | --- |
-| `node server.js` | Start the converter API |
-| `npx nodemon server.js` | Restart the API when `server.js` changes (`nodemon` is a dev dependency; there is no npm script for it) |
-
-`npm test` in `backend/` is a stub and exits with an error.
+| `npm run dev` | Vite dev server on port 4173 |
+| `npm run build` | Typecheck and write the production site to `dist/` |
+| `npm run preview` | Serve `dist/` locally |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
+| `npm run deploy` | `npm run build`, then `wrangler deploy` |
 
 ## Project structure
 
 ```
 .
-├── backend/
-│   ├── server.js          # Express app: POST /convert
-│   └── package.json
-├── frontend/
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── app.component.*
-│   │   │   └── features/file-upload/   # Picker, preview, copy
-│   │   ├── proxy.conf.json             # /api → localhost:3000
-│   │   ├── server.ts                   # SSR server
-│   │   └── _redirects                  # SPA fallback for static hosts
-│   ├── angular.json
-│   └── package.json
-├── LICENSE
-└── README.md
+├── index.html                 # Page shell
+├── public/                    # Favicon and the sample image
+├── src/                       # The page
+├── packages/pngtosvg.js/      # The published tracer and CLI
+├── wrangler.jsonc             # Worker name, assets, route, observability
+├── package.json
+└── LICENSE
 ```
 
-`uploads/` is created at runtime next to the backend and is not part of the tree you clone.
+`npm run build` writes the deployable site to `dist/`. That directory is gitignored.
 
 ## How conversion works
 
-1. The file input stores the chosen file.
-2. **Convert to SVG** posts it as multipart field `image` to `POST /api/convert`.
-3. The dev proxy rewrites that to `POST /convert` on the Express server.
-4. Multer saves the PNG under `uploads/`.
-5. Potrace traces the bitmap to black SVG. The handler responds with `image/svg+xml` and also writes a copy under `uploads/`.
-6. The page renders the SVG, and can show or copy the source.
+1. The browser decodes the file and draws it at the trace size (256–2000 px on the longest edge).
+2. The page calls `trace` from `pngtosvg.js` with the pixels and the controls.
+3. Monochrome mode thresholds luminance. Colour mode posterises. A transparent background drops the paper colour. The package returns the SVG and the path list.
 
-A failed trace returns HTTP 500 and `{ "error": "Conversion failed" }`. The UI shows a short error message.
-
-Potrace works best on high-contrast artwork (logos, icons, line drawings). Photographs become large, noisy paths.
+Presets (Logo, Line art, Poster, Photo) only change tracing settings. Ink and background colours stay as they are.
 
 ## Deployment
 
-This repository does not define a production host, domain, or process manager.
+The Worker is assets only. `wrangler.jsonc` sets:
 
-- Run the API as a long-lived Node process and keep `uploads/` writable. The filesystem on many hosts is ephemeral, so treat `uploads/` as scratch space.
-- Serve the Angular app so browser calls to `/api/*` reach the API with the `/api` prefix removed (the same rewrite as `proxy.conf.json`). The page calls a relative `/api/convert` URL.
-- `frontend/src/_redirects` (`/* /index.html 200`) is a static-host fallback (for example Netlify) so client routes resolve. It does not start the API.
-- A production `npm run build` emits a server bundle. `npm run serve:ssr:frontend` expects that build to exist first. The SSR server is separate from `backend/server.js`.
+- name `pngtosvg`
+- assets from `./dist` with single-page not-found handling
+- route `pngtosvg.humza.website` as a custom domain
+- observability, including traces
+
+From a machine that is logged into the Cloudflare account that owns `humza.website`:
+
+```bash
+npm install
+npm run deploy
+```
+
+`npm run deploy` builds `dist/` and runs `wrangler deploy`. The custom domain has to already be on that account. This repository does not contain Cloudflare credentials, and a deploy from CI will fail until they are provided there.
+
+To check the package without publishing, run `npx wrangler deploy --dry-run`. It reads `dist/` and exits before upload. `npm run build` is the check that does not need Wrangler at all.
+
+## Limitations
+
+- Colour mode posterises flat colours. Photographs stay usable as posters, not as hand-drawn reconstructions.
+- Tracing runs on the main thread. A large trace size, or a long batch, will pause the page until each image finishes. Batch traces are one at a time, and moving a control retraces the image you are looking at. **Retrace all** updates the rest.
+- The longest edge on the page is capped at 2000 px. The package allows up to 4096.
+- A colour trace with a transparent background removes the posterised colour nearest the corners. A foreground shape that quantises to that same colour is removed with it.
+- GIF, AVIF, and SVG are not accepted as input. The command line reads PNG and JPG. WebP is decoded in the browser.
 
 ## Contributing
 
@@ -168,11 +133,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). By participating you agree to the [Code 
 
 ## Security
 
-Report vulnerabilities through [GitHub Security Advisories](https://github.com/Hum2a/PNGtoSVG/security/advisories/new) for this repository. Details are in [SECURITY.md](SECURITY.md).
+Report vulnerabilities through [GitHub Security Advisories](https://github.com/Hum2a/PNGtoSVG/security/advisories/new). Details are in [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-[MIT](LICENSE) © 2026 Humza Butt
+The application source and [`pngtosvg.js`](packages/pngtosvg.js) are [MIT](LICENSE) © 2026 Humza Butt.
+
+The tracer uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine), which is MIT, instead of Potrace. Potrace is GPL-2.0, and this site does not ship it. Outfit and Fraunces are used under the SIL Open Font License. Publishing `pngtosvg.js` is described in that package’s README. This repository does not publish it from a laptop.
 
 ## Contact
 
@@ -180,5 +147,5 @@ Humza Butt — [GitHub @Hum2a](https://github.com/Hum2a)
 
 ## Acknowledgements
 
-- [node-potrace](https://github.com/tooolbox/node-potrace) for bitmap tracing
-- [Angular](https://angular.dev/) and [Express](https://expressjs.com/)
+- [@homotope/engine](https://www.npmjs.com/package/@homotope/engine)
+- [fflate](https://github.com/101arrowz/fflate)

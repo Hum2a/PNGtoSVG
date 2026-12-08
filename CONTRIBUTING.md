@@ -1,6 +1,6 @@
 # Contributing to PNGtoSVG
 
-Thanks for helping improve the PNG to SVG converter. The app is small: an Angular UI in `frontend/` and an Express API in `backend/`.
+Thanks for helping improve the PNG to SVG converter. The app is a Vite site. Tracing lives in `packages/pngtosvg.js` and runs in the browser and in Node. There is no API server.
 
 ## Before you start
 
@@ -9,53 +9,39 @@ Thanks for helping improve the PNG to SVG converter. The app is small: an Angula
 
 ## Development setup
 
-You need Node.js 18 or later and npm. No environment variables are required.
+You need Node.js 22.18 or later and npm. No environment variables are required.
 
 ```bash
 git clone https://github.com/Hum2a/PNGtoSVG.git
 cd PNGtoSVG
-
-cd backend && npm install
-cd ../frontend && npm install
+npm install
+npm run dev
 ```
 
-In one terminal, from `backend/`:
-
-```bash
-node server.js
-```
-
-In another, from `frontend/`:
-
-```bash
-npm start
-```
-
-The UI is at http://localhost:4200 and calls `POST /api/convert`, which the dev proxy forwards to http://localhost:3000/convert.
+The UI is at http://localhost:4173.
 
 ## What to change
 
-- Match the behaviour you see in `backend/server.js` and `frontend/src/app/features/file-upload/`.
-- Keep the public API stable unless the issue says otherwise: `POST /convert` with multipart field `image`, SVG body on success.
-- Do not commit `node_modules/`, `dist/`, `uploads/`, or secrets.
-- Prefer the existing stack. `sharp` and `jimp` are installed but unused; do not build new behaviour on them without saying so in the pull request.
+- Keep tracing in the browser. Do not send images to a server.
+- The public behaviour is the page itself: file input, paste, drop, the controls in `src/settings.ts`, and SVG download. There is no `POST /convert` endpoint anymore.
+- Do not commit `node_modules/`, `dist/`, `packages/*/dist/`, `.wrangler/`, or secrets.
+- Keep the root `LICENSE` and `packages/pngtosvg.js/LICENSE` as MIT. The tracer depends on `@homotope/engine` (MIT), not on Potrace.
 
 ## Checks
 
-From `frontend/`:
-
 ```bash
 npm test
+npm run lint
 npm run build
 ```
 
-Karma needs a browser that the Chrome launcher can start. The backend has no test suite (`npm test` there is a placeholder).
+`npm run build` typechecks and writes `dist/`.
 
 ## Pull requests
 
 1. Branch from `master`.
 2. Keep the diff focused.
-3. Describe what changed and how you tried it (a PNG that traces cleanly, and one that should fail, if you touched conversion).
+3. Describe what changed and how you tried it. For a tracing change, say which image you used and what the SVG did.
 4. Fill in the pull request template.
 
 Humza Butt ([@Hum2a](https://github.com/Hum2a)) reviews changes. See [SUPPORT.md](SUPPORT.md) if you need help rather than a code change.
