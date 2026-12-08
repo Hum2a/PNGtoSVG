@@ -4,6 +4,8 @@ All notable changes to PNGtoSVG are recorded here. The project has no tagged rel
 
 ## Unreleased
 
+- The tracer is the MIT package `pngtosvg.js` (`packages/pngtosvg.js`). The site imports it. Potrace is not shipped.
+- `npx pngtosvg.js` traces one file or a glob. GitHub Actions runs tests on pull requests and publishes the package, with provenance, when a Release is published.
 - Replaced the Angular UI and Express API with an in-browser tracer. Images are not uploaded.
 - PNG, JPG, and WebP input by file picker, drag-and-drop, or paste.
 - Side-by-side and compare previews, with pan and zoom.

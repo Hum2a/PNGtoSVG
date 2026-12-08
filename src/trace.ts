@@ -1,17 +1,5 @@
-import { init, potrace } from 'esm-potrace-wasm'
-import { prepareImage } from './raster'
+import { trace } from 'pngtosvg.js'
 import type { TraceSettings } from './settings'
-import { countPaths, finalizeSvg, svgByteLength } from './svg'
-
-let ready: Promise<void> | null = null
-
-export function loadTracer(): Promise<void> {
-  ready ??= init().catch((error: unknown) => {
-    ready = null
-    throw error
-  })
-  return ready
-}
 
 export interface TraceOutput {
   svg: string
@@ -22,36 +10,45 @@ export interface TraceOutput {
   paths: number
 }
 
-export async function traceBitmap(bitmap: ImageBitmap, settings: TraceSettings): Promise<TraceOutput> {
-  await loadTracer()
-  const prepared = prepareImage(bitmap, settings)
-  const raw = await potrace(prepared.imageData, {
-    turdsize: settings.turdsize,
-    turnpolicy: settings.turnpolicy,
-    alphamax: settings.alphamax,
-    opticurve: settings.opticurve ? 1 : 0,
-    opttolerance: settings.opttolerance,
-    pathonly: false,
-    extractcolors: settings.mode === 'colour',
-    posterizelevel: settings.posterizeLevel,
-    posterizationalgorithm: settings.posterizeAlgorithm,
-  })
-  if (typeof raw !== 'string' || !raw.includes('<svg')) {
-    throw new Error('Tracing produced no SVG.')
+function fittedSize(width: number, height: number, maxDimension: number): { width: number; height: number } {
+  const longest = Math.max(width, height)
+  const scale = longest > maxDimension ? maxDimension / longest : 1
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
   }
-  const svg = finalizeSvg(raw, {
-    mode: settings.mode,
-    fill: settings.fill,
-    transparentBackground: settings.transparentBackground,
+}
+
+export async function traceBitmap(bitmap: ImageBitmap, settings: TraceSettings): Promise<TraceOutput> {
+  const size = fittedSize(bitmap.width, bitmap.height, settings.maxDimension)
+  const canvas = document.createElement('canvas')
+  canvas.width = size.width
+  canvas.height = size.height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('This browser cannot read image pixels.')
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, 0, 0, size.width, size.height)
+  const originalUrl = canvas.toDataURL('image/png')
+  const image = ctx.getImageData(0, 0, size.width, size.height)
+  const result = await trace(image, {
+    threshold: settings.threshold,
+    turdSize: settings.turdsize,
+    smoothing: settings.alphamax,
+    optimise: settings.opticurve ? settings.opttolerance : false,
+    invert: settings.invert,
+    color: settings.fill,
+    posterise: settings.mode === 'colour' ? settings.posterizeLevel : false,
+    transparent: settings.transparentBackground,
     background: settings.background,
-    removeFill: prepared.removeFill,
+    maxDimension: Math.max(size.width, size.height),
   })
   return {
-    svg,
-    width: prepared.width,
-    height: prepared.height,
-    originalUrl: prepared.originalUrl,
-    bytes: svgByteLength(svg),
-    paths: countPaths(svg),
+    svg: result.svg,
+    width: result.width,
+    height: result.height,
+    originalUrl,
+    bytes: new TextEncoder().encode(result.svg).length,
+    paths: result.paths.length,
   }
 }

@@ -6,7 +6,7 @@ Turn a PNG, JPG, or WebP into an SVG in the browser.
 
 Live site: [https://pngtosvg.humza.website](https://pngtosvg.humza.website)
 
-PNGtoSVG traces bitmaps with [Potrace](https://potrace.sourceforge.net/) compiled to WebAssembly. The image never leaves the device. The site is a static-assets Cloudflare Worker, so there is no Node server to host.
+PNGtoSVG traces bitmaps in the browser with [`pngtosvg.js`](packages/pngtosvg.js). The image never leaves the device. The site is a static-assets Cloudflare Worker, so there is no Node server to host. The same package traces files from the command line.
 
 ## Contents
 
@@ -39,7 +39,7 @@ PNGtoSVG traces bitmaps with [Potrace](https://potrace.sourceforge.net/) compile
 | Area | What the app uses |
 | --- | --- |
 | UI | Vite, TypeScript, and CSS. No framework. |
-| Tracing | [`esm-potrace-wasm`](https://github.com/tomayac/esm-potrace-wasm), a browser build of Potrace |
+| Tracing | [`pngtosvg.js`](packages/pngtosvg.js), which uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine) (MIT) |
 | Zip | [`fflate`](https://github.com/101arrowz/fflate) |
 | Hosting | Cloudflare Workers static assets (`wrangler.jsonc`) |
 
@@ -49,7 +49,7 @@ The first version of this repo was an Angular 19 interface and an Express API. I
 
 ### Prerequisites
 
-- Node.js 20 or later
+- Node.js 22 or later
 - npm
 
 ### Install and run
@@ -80,10 +80,11 @@ No environment variables are required. Do not commit `.env` files.
 
 ```
 .
-├── index.html              # Page shell
-├── public/                 # Favicon and the sample image
-├── src/                    # UI, tracing, and tests
-├── wrangler.jsonc          # Worker name, assets, route, observability
+├── index.html                 # Page shell
+├── public/                    # Favicon and the sample image
+├── src/                       # The page
+├── packages/pngtosvg.js/      # The published tracer and CLI
+├── wrangler.jsonc             # Worker name, assets, route, observability
 ├── package.json
 └── LICENSE
 ```
@@ -92,10 +93,9 @@ No environment variables are required. Do not commit `.env` files.
 
 ## How conversion works
 
-1. The browser decodes the file and scales the longest edge to the trace size (256–2000 px).
-2. Monochrome mode thresholds luminance. Transparent pixels stay background, including when invert is on. Colour mode posterises the bitmap and, when the background is transparent, drops the posterised colour nearest the corners (or the flat colour used to stand in for real transparency).
-3. Potrace builds the paths in WebAssembly.
-4. The page recolours a monochrome trace, optionally paints a background rectangle, and strips anything other than SVG drawing elements before showing or downloading the file.
+1. The browser decodes the file and draws it at the trace size (256–2000 px on the longest edge).
+2. The page calls `trace` from `pngtosvg.js` with the pixels and the controls.
+3. Monochrome mode thresholds luminance. Colour mode posterises. A transparent background drops the paper colour. The package returns the SVG and the path list.
 
 Presets (Logo, Line art, Poster, Photo) only change tracing settings. Ink and background colours stay as they are.
 
@@ -121,12 +121,11 @@ To check the package without publishing, run `npx wrangler deploy --dry-run`. It
 
 ## Limitations
 
-- Potrace posterises flat colours. Photographs stay usable as posters, not as hand-drawn reconstructions.
+- Colour mode posterises flat colours. Photographs stay usable as posters, not as hand-drawn reconstructions.
 - Tracing runs on the main thread. A large trace size, or a long batch, will pause the page until each image finishes. Batch traces are one at a time, and moving a control retraces the image you are looking at. **Retrace all** updates the rest.
-- The longest edge is capped at 2000 px.
-- A colour trace with a transparent background removes one posterised background colour. A foreground shape that quantises to that same colour is removed with it.
-- GIF, AVIF, and SVG are not accepted as input.
-- The random turn policy is not stable between traces.
+- The longest edge on the page is capped at 2000 px. The package allows up to 4096.
+- A colour trace with a transparent background removes the posterised colour nearest the corners. A foreground shape that quantises to that same colour is removed with it.
+- GIF, AVIF, and SVG are not accepted as input. The command line reads PNG and JPG. WebP is decoded in the browser.
 
 ## Contributing
 
@@ -138,9 +137,9 @@ Report vulnerabilities through [GitHub Security Advisories](https://github.com/H
 
 ## Licence
 
-The application source in this repository is [MIT](LICENSE) © 2026 Humza Butt.
+The application source and [`pngtosvg.js`](packages/pngtosvg.js) are [MIT](LICENSE) © 2026 Humza Butt.
 
-The tracing engine is not MIT. [`esm-potrace-wasm`](https://github.com/tomayac/esm-potrace-wasm) is GPL-2.0 because it contains [Potrace](https://potrace.sourceforge.net/) by Peter Selinger, which is GPL-2.0. A built copy of this site includes that program. If you distribute the built site or a modified tracer, follow GPL-2.0 for the Potrace portion. Outfit and Fraunces are used under the SIL Open Font License.
+The tracer uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine), which is MIT, instead of Potrace. Potrace is GPL-2.0, and this site does not ship it. Outfit and Fraunces are used under the SIL Open Font License. Publishing `pngtosvg.js` is described in that package’s README. This repository does not publish it from a laptop.
 
 ## Contact
 
@@ -148,6 +147,5 @@ Humza Butt — [GitHub @Hum2a](https://github.com/Hum2a)
 
 ## Acknowledgements
 
-- [Potrace](https://potrace.sourceforge.net/) by Peter Selinger
-- [esm-potrace-wasm](https://github.com/tomayac/esm-potrace-wasm) by Thomas Steiner
+- [@homotope/engine](https://www.npmjs.com/package/@homotope/engine)
 - [fflate](https://github.com/101arrowz/fflate)

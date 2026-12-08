@@ -13,7 +13,7 @@ import {
   type TraceSettings,
 } from './settings'
 import { formatBytes, uniqueSvgName } from './svg'
-import { loadTracer, traceBitmap } from './trace'
+import { traceBitmap } from './trace'
 
 const SETTINGS_KEY = 'pngtosvg-settings'
 const MAX_FILES = 20
@@ -102,8 +102,6 @@ function readSettings(): void {
     transparentBackground: $<HTMLInputElement>('transparent').checked,
     background: $<HTMLInputElement>('background').value,
     posterizeLevel: $<HTMLInputElement>('posterize').value,
-    posterizeAlgorithm: Number($<HTMLSelectElement>('poster-algorithm').value) === 0 ? 0 : 1,
-    turnpolicy: $<HTMLSelectElement>('turnpolicy').value,
     maxDimension: $<HTMLInputElement>('max-dimension').value,
   })
 }
@@ -122,8 +120,6 @@ function writeSettings(): void {
   $<HTMLInputElement>('transparent').checked = settings.transparentBackground
   $<HTMLInputElement>('background').value = settings.background
   $<HTMLInputElement>('posterize').value = String(settings.posterizeLevel)
-  $<HTMLSelectElement>('poster-algorithm').value = String(settings.posterizeAlgorithm)
-  $<HTMLSelectElement>('turnpolicy').value = String(settings.turnpolicy)
   $<HTMLInputElement>('max-dimension').value = String(settings.maxDimension)
   syncReadouts()
 }
@@ -610,9 +606,6 @@ function wire(): void {
     void addFiles(event.dataTransfer.files)
   })
 
-  void loadTracer().catch(() => {
-    setStatus('The tracer failed to load. Reload the page and try again.')
-  })
 }
 
 wire()

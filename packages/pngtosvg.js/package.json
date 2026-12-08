@@ -1,0 +1,74 @@
+{
+  "name": "pngtosvg.js",
+  "version": "1.0.0",
+  "description": "Trace a PNG, JPG, or WebP into an SVG in the browser or in Node.",
+  "license": "MIT",
+  "type": "module",
+  "author": "Humza Butt",
+  "homepage": "https://pngtosvg.humza.website",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hum2a/PNGtoSVG.git",
+    "directory": "packages/pngtosvg.js"
+  },
+  "bugs": {
+    "url": "https://github.com/Hum2a/PNGtoSVG/issues"
+  },
+  "keywords": [
+    "svg",
+    "png",
+    "jpeg",
+    "webp",
+    "trace",
+    "vectorize",
+    "posterize"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "pngtosvg.js": "./dist/cli.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@homotope/engine": "^0.2.0",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.0",
+    "typescript": "5.6"
+  }
+}

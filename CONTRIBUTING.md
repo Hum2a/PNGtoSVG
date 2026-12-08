@@ -1,6 +1,6 @@
 # Contributing to PNGtoSVG
 
-Thanks for helping improve the PNG to SVG converter. The app is a Vite site in this repository. Tracing runs in the browser with Potrace compiled to WebAssembly. There is no API server.
+Thanks for helping improve the PNG to SVG converter. The app is a Vite site. Tracing lives in `packages/pngtosvg.js` and runs in the browser and in Node. There is no API server.
 
 ## Before you start
 
@@ -9,7 +9,7 @@ Thanks for helping improve the PNG to SVG converter. The app is a Vite site in t
 
 ## Development setup
 
-You need Node.js 20 or later and npm. No environment variables are required.
+You need Node.js 22 or later and npm. No environment variables are required.
 
 ```bash
 git clone https://github.com/Hum2a/PNGtoSVG.git
@@ -24,8 +24,8 @@ The UI is at http://localhost:4173.
 
 - Keep tracing in the browser. Do not send images to a server.
 - The public behaviour is the page itself: file input, paste, drop, the controls in `src/settings.ts`, and SVG download. There is no `POST /convert` endpoint anymore.
-- Do not commit `node_modules/`, `dist/`, `.wrangler/`, or secrets.
-- `esm-potrace-wasm` is GPL-2.0. Do not replace the MIT `LICENSE` file with the Potrace licence. Do mention Potrace’s licence if you change how the tracer is shipped.
+- Do not commit `node_modules/`, `dist/`, `packages/*/dist/`, `.wrangler/`, or secrets.
+- Keep the root `LICENSE` and `packages/pngtosvg.js/LICENSE` as MIT. The tracer depends on `@homotope/engine` (MIT), not on Potrace.
 
 ## Checks
 

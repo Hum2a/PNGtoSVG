@@ -172,7 +172,7 @@
         <div class="field">
           <label for="turdsize"><span>Noise</span><output id="turdsize-out" for="turdsize">2 px</output></label>
           <input id="turdsize" type="range" min="0" max="40" step="1" value="2" aria-describedby="turd-hint" />
-          <p id="turd-hint" class="hint">Ignore specks up to this many pixels. This is Potrace turd size.</p>
+          <p id="turd-hint" class="hint">Ignore specks up to this many pixels.</p>
         </div>
         <div class="field">
           <label for="alphamax"><span>Smoothing</span><output id="alphamax-out" for="alphamax">1.00</output></label>
@@ -183,8 +183,8 @@
           <label for="opticurve"><input id="opticurve" type="checkbox" checked /> Curve optimisation</label>
         </div>
         <div class="field" id="opttolerance-wrap">
-          <label for="opttolerance"><span>Optimisation</span><output id="opttolerance-out" for="opttolerance">0.20</output></label>
-          <input id="opttolerance" type="range" min="0" max="1.5" step="0.01" value="0.2" aria-describedby="opt-hint" />
+          <label for="opttolerance"><span>Optimisation</span><output id="opttolerance-out" for="opttolerance">1.00</output></label>
+          <input id="opttolerance" type="range" min="0" max="2" step="0.01" value="1" aria-describedby="opt-hint" />
           <p id="opt-hint" class="hint">Higher joins more curves and makes a smaller file.</p>
         </div>
         <div class="field check">
@@ -200,26 +200,6 @@
 
         <details class="advanced">
           <summary>Advanced</summary>
-          <div class="field">
-            <label for="poster-algorithm">Posterise style</label>
-            <select id="poster-algorithm">
-              <option value="1">Smooth steps</option>
-              <option value="0">Flat steps</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="turnpolicy">Turn policy</label>
-            <select id="turnpolicy">
-              <option value="4">Minority</option>
-              <option value="5">Majority</option>
-              <option value="0">Black</option>
-              <option value="1">White</option>
-              <option value="2">Left</option>
-              <option value="3">Right</option>
-              <option value="6">Random</option>
-            </select>
-            <p class="hint">How Potrace resolves ambiguous corners.</p>
-          </div>
           <div class="field">
             <label for="max-dimension"><span>Trace size</span><output id="max-dimension-out" for="max-dimension">1000 px</output></label>
             <input id="max-dimension" type="range" min="256" max="2000" step="16" value="1000" aria-describedby="size-hint" />
@@ -239,7 +219,7 @@
       <p>Images never leave this browser. Live at <a href="https://pngtosvg.humza.website">pngtosvg.humza.website</a>.</p>
       <p>
         <a href="https://github.com/Hum2a/PNGtoSVG">Source</a>
-        · Potrace © Peter Selinger, GPL-2.0
+        · Tracing by <a href="https://www.npmjs.com/package/pngtosvg.js">pngtosvg.js</a>
         · <a href="https://github.com/Hum2a">Humza Butt</a>
       </p>
     </footer>

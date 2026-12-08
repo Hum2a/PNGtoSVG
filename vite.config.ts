@@ -16,7 +16,7 @@ export default defineConfig({
     port: 4173,
   },
   test: {
-    environment: 'happy-dom',
-    include: ['src/**/*.test.ts'],
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'packages/**/*.test.ts'],
   },
 })
