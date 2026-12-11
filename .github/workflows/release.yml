@@ -1,25 +1,161 @@
 name: Release
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump for pngtosvg.js
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      dry_run:
+        description: Run checks and the version bump, but do not publish, push, or open a GitHub Release
+        required: false
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
   id-token: write
+  contents: write
+
+concurrency:
+  group: release-pngtosvg.js
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: master
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22.18
           registry-url: https://registry.npmjs.org
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build -w pngtosvg.js
-      - run: npm publish --provenance --access public
+
+      - name: Use a recent npm
+        run: npm install -g npm@latest
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Require a clean worktree
+        run: |
+          set -euo pipefail
+          dirty="$(git status --porcelain)"
+          if [ -n "$dirty" ]; then
+            echo "::error::Working tree is dirty after install, test, and build. Refusing to bump."
+            printf '%s\n' "$dirty"
+            exit 1
+          fi
+
+      - name: Bump pngtosvg.js
+        id: bump
+        run: |
+          set -euo pipefail
+          npm version "${{ inputs.bump }}" -w pngtosvg.js --no-git-tag-version
+          version="$(node -p "require('./packages/pngtosvg.js/package.json').version")"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const version = process.argv[1];
+            const path = "package.json";
+            const text = fs.readFileSync(path, "utf8");
+            const current = JSON.parse(text).dependencies["pngtosvg.js"];
+            const needle = '"pngtosvg.js": "' + current + '"';
+            if (!text.includes(needle)) {
+              console.error("::error::Could not update the root dependency on pngtosvg.js");
+              process.exit(1);
+            }
+            fs.writeFileSync(path, text.replace(needle, '"pngtosvg.js": "' + version + '"'));
+          ' "$version"
+          npm install --package-lock-only --ignore-scripts
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Fail if this version is already on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.bump.outputs.version }}"
+          set +e
+          view="$(npm view "pngtosvg.js@${version}" version 2>&1)"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::pngtosvg.js@${version} already exists on npm. Refusing to publish."
+            exit 1
+          fi
+          if ! printf '%s' "$view" | grep -q 'E404'; then
+            echo "::error::Could not confirm that pngtosvg.js@${version} is unpublished."
+            printf '%s\n' "$view"
+            exit 1
+          fi
+
+      - name: Commit and tag
+        run: |
+          set -euo pipefail
+          version="${{ steps.bump.outputs.version }}"
+          tag="${{ steps.bump.outputs.tag }}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "::error::Tag ${tag} already exists. Refusing to release."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json packages/pngtosvg.js/package.json
+          git commit -m "chore: release pngtosvg.js ${version}"
+          git tag "${tag}"
+
+      - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
         working-directory: packages/pngtosvg.js
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            unset NODE_AUTH_TOKEN
+          fi
+          npm publish --provenance --access public
+
+      - name: Push commit and tag
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git push origin HEAD:master
+          git push origin "${{ steps.bump.outputs.tag }}"
+
+      - name: Create GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.bump.outputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --target master \
+            --title "${{ steps.bump.outputs.tag }}" \
+            --generate-notes
+
+      - name: Dry run summary
+        if: ${{ inputs.dry_run }}
+        run: echo "Dry run finished at pngtosvg.js ${{ steps.bump.outputs.version }}. Nothing was published, pushed, or released."
