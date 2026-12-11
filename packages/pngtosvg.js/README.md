@@ -75,15 +75,17 @@ MIT © 2026 Humza Butt. See [LICENSE](LICENSE).
 
 ## Publish
 
-This package is published with npm trusted publishing. Do not create an npm token.
+This package is published from GitHub Actions with npm trusted publishing. Do not create an npm token. The steps are in the repository [Releasing](https://github.com/Hum2a/PNGtoSVG#releasing) section.
 
-1. On npmjs.com, sign in as the account that should own `pngtosvg.js`.
-2. Add a trusted publisher for a new package:
-   - Package: `pngtosvg.js`
-   - Organization or user: that account
-   - Repository: `Hum2a/PNGtoSVG`
-   - Workflow filename: `release.yml`
-3. On GitHub, open a Release whose tag matches the `version` in `package.json` (the first one is `v1.0.0`). Publishing the Release runs `.github/workflows/release.yml`, which runs `npm publish --provenance --access public`.
+On npmjs.com, add a trusted publisher before the first publish:
+
+- Package: `pngtosvg.js`
+- Owner: `Hum2a`
+- Repository: `PNGtoSVG`
+- Workflow filename: `release.yml`
+- Environment: leave empty
+
+Then run the **Release** workflow from the Actions tab. It bumps the version, publishes with provenance, and opens the GitHub Release.
 
 To see the tarball without publishing:
 

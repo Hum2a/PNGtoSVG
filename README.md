@@ -17,6 +17,7 @@ PNGtoSVG traces bitmaps in the browser with [`pngtosvg.js`](packages/pngtosvg.js
 - [Project structure](#project-structure)
 - [How conversion works](#how-conversion-works)
 - [Deployment](#deployment)
+- [Releasing](#releasing)
 - [Limitations](#limitations)
 - [Contributing](#contributing)
 - [Security](#security)
@@ -119,6 +120,14 @@ npm run deploy
 
 To check the package without publishing, run `npx wrangler deploy --dry-run`. It reads `dist/` and exits before upload. `npm run build` is the check that does not need Wrangler at all.
 
+## Releasing
+
+`pngtosvg.js` is published from GitHub Actions, not from a laptop. On GitHub, open **Actions**, choose **Release**, and run the workflow. Pick `patch`, `minor`, or `major` (the default is `patch`). Leave **dry run** off to publish. A dry run installs, tests, lints, builds, and bumps the version in the runner only.
+
+The workflow checks out `master`, bumps `packages/pngtosvg.js`, publishes that package to npm with provenance, pushes the version commit and `v` tag to `master`, and opens a GitHub Release with generated notes.
+
+One-time setup on npmjs.com, before the first publish: open the package **Settings**, then **Trusted publisher**, then **GitHub Actions**. Owner `Hum2a`, repository `PNGtoSVG`, workflow filename `release.yml`. Leave the environment empty. No npm token is required. A repository secret named `NPM_TOKEN` is only a fallback for the period before that trusted publisher exists.
+
 ## Limitations
 
 - Colour mode posterises flat colours. Photographs stay usable as posters, not as hand-drawn reconstructions.
@@ -139,7 +148,7 @@ Report vulnerabilities through [GitHub Security Advisories](https://github.com/H
 
 The application source and [`pngtosvg.js`](packages/pngtosvg.js) are [MIT](LICENSE) © 2026 Humza Butt.
 
-The tracer uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine), which is MIT, instead of Potrace. Potrace is GPL-2.0, and this site does not ship it. Outfit and Fraunces are used under the SIL Open Font License. Publishing `pngtosvg.js` is described in that package’s README. This repository does not publish it from a laptop.
+The tracer uses [`@homotope/engine`](https://www.npmjs.com/package/@homotope/engine), which is MIT, instead of Potrace. Potrace is GPL-2.0, and this site does not ship it. Outfit and Fraunces are used under the SIL Open Font License. Publishing `pngtosvg.js` is the [Releasing](#releasing) workflow. This repository does not publish it from a laptop.
 
 ## Contact
 
