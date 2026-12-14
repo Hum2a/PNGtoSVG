@@ -13,7 +13,7 @@ import {
   type TraceSettings,
 } from './settings'
 import { formatBytes, uniqueSvgName } from './svg'
-import { traceBitmap } from './trace'
+import { cancelActiveTrace, isTraceCancelled, traceBitmap, type TraceStage } from './trace'
 
 const SETTINGS_KEY = 'pngtosvg-settings'
 const MAX_FILES = 20
@@ -32,7 +32,10 @@ interface Item {
   bytes: number
   paths: number
   error: string | null
-  stale: boolean
+  state: 'waiting' | 'tracing' | 'done' | 'stale' | 'failed' | 'cancelled'
+  /** 0..1 stage progress while tracing. */
+  progress: number
+  stage: TraceStage | null
 }
 
 const items: Item[] = []
@@ -150,10 +153,14 @@ function commitFromForm(): void {
 function scheduleActive(): void {
   const gen = ++job
   window.clearTimeout(timer)
+  // A control change makes any running trace stale: stop it now (the
+  // debounce below then starts one trace with the settled settings,
+  // instead of queueing one per slider movement).
+  cancelActiveTrace()
   const item = active()
   if (!item) return
   for (const other of items) {
-    if (other.id !== item.id && other.svg) other.stale = true
+    if (other.id !== item.id && other.svg && other.state !== 'tracing') other.state = 'stale'
   }
   renderBatch()
   timer = window.setTimeout(() => {
@@ -161,34 +168,84 @@ function scheduleActive(): void {
   }, 160)
 }
 
-async function traceOne(id: string, gen: number): Promise<void> {
-  if (gen !== job) return
+const STAGE_LABEL: Record<TraceStage, string> = {
+  reading: 'reading pixels',
+  tracing: 'tracing',
+  done: 'finishing',
+}
+
+type TraceOutcome = 'done' | 'failed' | 'cancelled' | 'superseded'
+
+async function traceOne(
+  id: string,
+  gen: number,
+  position?: { index: number; total: number },
+): Promise<TraceOutcome> {
+  if (gen !== job) return 'superseded'
   const item = items.find((entry) => entry.id === id)
-  if (!item) return
+  if (!item) return 'superseded'
   item.error = null
+  item.state = 'tracing'
+  item.progress = 0
+  item.stage = null
   render()
-  setStatus(`Tracing ${item.name}…`)
+  const where = position && position.total > 1 ? ` (${position.index + 1} of ${position.total})` : ''
+  setStatus(`Tracing ${item.name}${where}…`)
   $('viewer').setAttribute('aria-busy', 'true')
   try {
-    const output = await traceBitmap(item.bitmap, settings)
-    if (gen !== job) return
+    const output = await traceBitmap(item.bitmap, settings, {
+      onProgress: (progress) => {
+        if (gen !== job) return
+        item.progress = progress.fraction
+        item.stage = progress.stage
+        renderBatch()
+        if (item.id === activeId) {
+          $('pane-status').textContent = `Tracing… ${STAGE_LABEL[progress.stage]}`
+        }
+      },
+    })
+    if (gen !== job) {
+      if (output.originalUrl.startsWith('blob:')) URL.revokeObjectURL(output.originalUrl)
+      return 'superseded'
+    }
+    if (item.originalUrl?.startsWith('blob:')) URL.revokeObjectURL(item.originalUrl)
     item.svg = output.svg
     item.originalUrl = output.originalUrl
     item.width = output.width
     item.height = output.height
     item.bytes = output.bytes
     item.paths = output.paths
-    item.stale = false
+    item.state = 'done'
+    item.progress = 1
+    item.stage = null
     setStatus(`Traced ${item.name}. ${formatBytes(output.bytes)}, ${output.paths} ${output.paths === 1 ? 'path' : 'paths'}.`)
+    return 'done'
   } catch (error) {
-    if (gen !== job) return
+    if (isTraceCancelled(error)) {
+      // The item shows as cancelled even when a newer job superseded this
+      // one; only the status line belongs to the current job.
+      if (item.state === 'tracing') {
+        item.state = 'cancelled'
+        item.progress = 0
+        item.stage = null
+      }
+      if (gen === job) setStatus(`Cancelled tracing ${item.name}.`)
+      return 'cancelled'
+    }
+    if (gen !== job) return 'superseded'
     item.svg = null
+    item.state = 'failed'
+    item.progress = 0
+    item.stage = null
     item.error = error instanceof Error ? error.message : 'Tracing failed.'
     setStatus(`${item.name}: ${item.error}`)
+    return 'failed'
   } finally {
     if (gen === job) {
       $('viewer').removeAttribute('aria-busy')
       render()
+    } else {
+      renderBatch()
     }
   }
 }
@@ -196,9 +253,11 @@ async function traceOne(id: string, gen: number): Promise<void> {
 async function traceIds(ids: string[]): Promise<void> {
   const gen = ++job
   window.clearTimeout(timer)
-  for (const id of ids) {
+  cancelActiveTrace()
+  for (const [index, id] of ids.entries()) {
     if (gen !== job) return
-    await traceOne(id, gen)
+    const outcome = await traceOne(id, gen, { index, total: ids.length })
+    if (outcome === 'cancelled') return
   }
 }
 
@@ -235,7 +294,9 @@ async function addFiles(list: FileList | File[]): Promise<void> {
         bytes: 0,
         paths: 0,
         error: null,
-        stale: false,
+        state: 'waiting',
+        progress: 0,
+        stage: null,
       })
     } catch {
       setStatus(`${file.name || 'That image'} could not be opened.`)
@@ -253,6 +314,10 @@ async function addFiles(list: FileList | File[]): Promise<void> {
 function removeItem(id: string): void {
   const index = items.findIndex((item) => item.id === id)
   if (index < 0) return
+  if (items[index].state === 'tracing') cancelActiveTrace()
+  if (items[index].originalUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(items[index].originalUrl)
+  }
   items[index].bitmap.close()
   items.splice(index, 1)
   if (activeId === id) activeId = items[0]?.id ?? null
@@ -297,14 +362,26 @@ function renderBatch(): void {
     name.textContent = item.name
     const sub = document.createElement('span')
     sub.className = 'sub'
-    sub.textContent = item.error ? 'Failed' : item.stale ? 'Out of date' : item.svg ? formatBytes(item.bytes) : 'Waiting'
+    sub.textContent =
+      item.state === 'failed'
+        ? 'Failed'
+        : item.state === 'tracing'
+          ? `Tracing…${item.stage ? ` ${STAGE_LABEL[item.stage]}` : ''}`
+          : item.state === 'stale'
+            ? 'Out of date'
+            : item.state === 'cancelled'
+              ? 'Cancelled'
+              : item.state === 'done' && item.svg
+                ? formatBytes(item.bytes)
+                : 'Waiting'
     text.append(name, sub)
     button.append(img, text)
     button.addEventListener('click', () => {
       activeId = item.id
       render()
-      if (item.stale || !item.svg) {
+      if (item.state !== 'tracing' && (item.state !== 'done' || !item.svg)) {
         const gen = ++job
+        cancelActiveTrace()
         void traceOne(item.id, gen)
       }
     })
@@ -314,17 +391,27 @@ function renderBatch(): void {
     remove.textContent = 'Remove'
     remove.setAttribute('aria-label', `Remove ${item.name}`)
     remove.addEventListener('click', () => removeItem(item.id))
-    li.append(button, remove)
+    li.append(button)
+    if (item.state === 'waiting' || item.state === 'tracing') {
+      const bar = document.createElement('progress')
+      bar.className = 'trace-progress'
+      bar.max = 1
+      bar.value = item.state === 'tracing' ? item.progress : 0
+      bar.setAttribute('aria-label', `Trace progress for ${item.name}`)
+      li.append(bar)
+    }
+    li.append(remove)
     list.append(li)
   }
-  const pending = items.some((item) => item.stale || !item.svg)
+  const pending = items.some((item) => item.state !== 'done' || !item.svg)
   const retrace = $<HTMLButtonElement>('retrace-btn')
   retrace.hidden = items.length < 2 || !pending
   const zip = $<HTMLButtonElement>('zip-btn')
-  const ready = items.filter((item) => item.svg && !item.stale)
+  const ready = items.filter((item) => item.svg && item.state === 'done')
   zip.hidden = items.length < 2
   zip.disabled = ready.length === 0
   zip.textContent = ready.length ? `Download all (${ready.length})` : 'Download all'
+  $<HTMLButtonElement>('cancel-btn').hidden = !items.some((item) => item.state === 'tracing')
 }
 
 function render(): void {
@@ -357,8 +444,11 @@ function render(): void {
   }
   mountSvg($('split-svg-art'), item?.svg ?? null)
   mountSvg($('compare-svg-art'), item?.svg ?? null)
-  const waiting = Boolean(item && !item.svg && !item.error)
-  $('pane-status').hidden = !waiting
+  const tracing = item?.state === 'tracing'
+  $('pane-status').hidden = !tracing
+  if (tracing) {
+    $('pane-status').textContent = `Tracing…${item.stage ? ` ${STAGE_LABEL[item.stage]}` : ''}`
+  }
   if (item?.width) {
     const key = `${item.id}:${item.width}x${item.height}:${$('viewer').dataset.layout}`
     if (key !== fitKey) {
@@ -458,7 +548,7 @@ function downloadZip(): void {
   const used = new Set<string>()
   const files: Record<string, Uint8Array> = {}
   for (const item of items) {
-    if (!item.svg || item.stale) continue
+    if (!item.svg || item.state !== 'done') continue
     files[uniqueSvgName(item.name, used)] = strToU8(item.svg)
   }
   const names = Object.keys(files)
@@ -551,11 +641,12 @@ function wire(): void {
     const blob = await response.blob()
     await addFiles([new File([blob], 'mark.png', { type: 'image/png' })])
   })
+  $<HTMLButtonElement>('cancel-btn').addEventListener('click', () => cancelActiveTrace())
   $<HTMLButtonElement>('download-btn').addEventListener('click', downloadActive)
   $<HTMLButtonElement>('copy-btn').addEventListener('click', () => void copyActive())
   $<HTMLButtonElement>('zip-btn').addEventListener('click', downloadZip)
   $<HTMLButtonElement>('retrace-btn').addEventListener('click', () => {
-    for (const item of items) item.stale = true
+    for (const item of items) if (item.state !== 'tracing') item.state = 'stale'
     void traceIds(items.map((item) => item.id))
   })
   $<HTMLButtonElement>('tab-split').addEventListener('click', () => setLayout('split'))

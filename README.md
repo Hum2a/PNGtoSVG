@@ -32,7 +32,7 @@ PNGtoSVG traces bitmaps in the browser with [`pngtosvg.js`](packages/pngtosvg.js
 - Colour tracing: posterise levels, flat or smooth steps, and the same noise and curve controls
 - Transparent background, or a solid background colour
 - Download the SVG, copy the markup, and see the output size and path count
-- Several images at once, then a zip of the SVGs
+- Several images at once, with per-file trace progress and a cancel button, then a zip of the SVGs
 - Light and dark theme, and a layout that works on a phone
 
 ## Tech stack
@@ -95,7 +95,7 @@ No environment variables are required. Do not commit `.env` files.
 ## How conversion works
 
 1. The browser decodes the file and draws it at the trace size (256–2000 px on the longest edge).
-2. The page calls `trace` from `pngtosvg.js` with the pixels and the controls.
+2. A module Web Worker (`src/trace-worker.ts`) reads the pixels with an `OffscreenCanvas` and calls `trace` from `pngtosvg.js` with the controls, posting progress back per image. **Cancel trace** stops the running trace, and moving a control cancels the stale trace and retraces after a short debounce. If module workers or `OffscreenCanvas` are unavailable, the same tracing code runs on the main thread instead.
 3. Monochrome mode thresholds luminance. Colour mode posterises. A transparent background drops the paper colour. The package returns the SVG and the path list.
 
 Presets (Logo, Line art, Poster, Photo) only change tracing settings. Ink and background colours stay as they are.
@@ -131,7 +131,7 @@ One-time setup on npmjs.com, before the first publish: open the package **Settin
 ## Limitations
 
 - Colour mode posterises flat colours. Photographs stay usable as posters, not as hand-drawn reconstructions.
-- Tracing runs on the main thread. A large trace size, or a long batch, will pause the page until each image finishes. Batch traces are one at a time, and moving a control retraces the image you are looking at. **Retrace all** updates the rest.
+- Tracing runs in a Web Worker, so the page stays responsive; the fallback for browsers without module workers or `OffscreenCanvas` traces on the main thread and can pause the page. Batch traces are one at a time (each file shows its own progress), and moving a control retraces the image you are looking at. **Retrace all** updates the rest. Progress is stage-based (reading pixels, tracing, done): the engine reports no finer progress inside a trace.
 - The longest edge on the page is capped at 2000 px. The package allows up to 4096.
 - A colour trace with a transparent background removes the posterised colour nearest the corners. A foreground shape that quantises to that same colour is removed with it.
 - GIF, AVIF, and SVG are not accepted as input. The command line reads PNG and JPG. WebP is decoded in the browser.

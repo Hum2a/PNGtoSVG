@@ -338,6 +338,12 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 
 .batch .sub { color: var(--muted); font-size: 0.75rem; }
 
+.batch .trace-progress {
+  width: 180px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
 .batch .remove {
   border: 0;
   background: transparent;
